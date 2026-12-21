@@ -58,3 +58,11 @@ Change files under `site/` and push to `main`. Progress shows under the *Actions
 
 Revert the commit and push, or open *Actions → Deploy to GitHub Pages*, pick an older run and
 choose *Re-run all jobs*.
+
+## Hidden content
+
+- `hidden/` holds pages taken off the site for now; nothing in it is published.
+  `hidden/cai-vision/` is the CAI.Vision page. To bring it back, move it to `site/cai-vision/`
+  and undo the commit "Hide the CAI.Vision page for now" for the links.
+- Parts of pages hidden for now are wrapped in HTML comments (`<!-- ... -->`), for example the
+  team section on the home page.
