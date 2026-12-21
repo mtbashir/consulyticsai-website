@@ -1,0 +1,51 @@
+# Consulytics.AI website: Apache settings for GoDaddy cPanel hosting.
+# Ignored by hosts that do not run Apache (Cloudflare Pages, Netlify).
+
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+AddType image/webp .webp
+AddType font/woff2 .woff2
+AddType video/mp4 .mp4
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Serve everything over HTTPS. Turn on SSL for the domain in cPanel first
+  # (cPanel > SSL/TLS Status), or this sends visitors to a certificate error.
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # One address for search engines: consulyticsai.com -> www.consulyticsai.com
+  RewriteCond %{HTTP_HOST} ^consulyticsai\.com$ [NC]
+  RewriteRule ^ https://www.consulyticsai.com%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript application/xml image/svg+xml
+</IfModule>
+
+# Pages always revalidate so edits show at once. CSS and JS keep for a week;
+# after editing either, change the ?v=... on its link in every page so
+# returning visitors get the new file straight away.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 week"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  ExpiresByType video/mp4 "access plus 1 month"
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
