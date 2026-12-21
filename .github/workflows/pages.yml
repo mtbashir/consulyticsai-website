@@ -1,0 +1,41 @@
+name: Deploy to GitHub Pages
+
+# Publishes site/ to GitHub Pages on every push to main that changes it,
+# or by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # .htaccess only applies to Apache hosting; leave it out of the
+      # published site so it is not served as a public file.
+      - name: Prepare site
+        run: |
+          rsync -a --exclude '.htaccess' --exclude '.git*' site/ _site/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

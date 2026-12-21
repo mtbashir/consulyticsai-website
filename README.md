@@ -1,52 +1,60 @@
 # consulyticsai-website
 
-Source for [www.consulyticsai.com](https://www.consulyticsai.com), hosted on GoDaddy.
+Source for [www.consulyticsai.com](https://www.consulyticsai.com). The domain and email are at
+GoDaddy; the website is hosted free on GitHub Pages.
 
 ## How it works
 
 - Everything inside `site/` is the website, exactly as it is served (HTML, CSS, JS, images).
-- Each push to `main` that changes `site/` runs **Deploy to GoDaddy**
-  (`.github/workflows/deploy.yml`). It uploads the changed files to the hosting
-  folder over FTPS.
-- The deploy only adds or overwrites files. Files on the server that this repo
-  never uploaded (the old site, `.htaccess`, email or other folders) are left in place.
-- The deploy skips itself, with a warning, until the FTP secrets below are saved
-  and `site/index.html` exists.
+- Each push to `main` that changes `site/` runs **Deploy to GitHub Pages**
+  (`.github/workflows/pages.yml`). The live site updates about a minute later.
+- `site/.htaccess` is kept for Apache hosting but is not published to GitHub Pages.
+  GitHub Pages serves HTTPS and `404.html` on its own.
 
-## One-time setup (GoDaddy cPanel hosting)
+## One-time setup
 
-1. **Get FTP details.** In GoDaddy, open *My Products → Web Hosting → Manage → cPanel Admin*.
-   Under *Files → FTP Accounts*, use the main account or create one whose directory is
-   `public_html`. Note the **FTP server** (shown under *Configure FTP Client*, for example
-   `ftp.consulyticsai.com`), the **username** and the **password**.
-2. **Save them in GitHub.** In this repo, open *Settings → Secrets and variables → Actions →
-   New repository secret*, and add:
+### 1. GitHub
 
-   | Secret          | Example                      |
-   |-----------------|------------------------------|
-   | `FTP_SERVER`    | `ftp.consulyticsai.com`      |
-   | `FTP_USERNAME`  | `deploy@consulyticsai.com`   |
-   | `FTP_PASSWORD`  | *(the FTP password)*         |
+1. *Settings → General → Danger Zone → Change visibility → Public.*
+   (GitHub Pages on a free plan needs a public repo.)
+2. *Settings → Pages → Build and deployment → Source:* **GitHub Actions**.
+3. *Settings → Pages → Custom domain:* `www.consulyticsai.com` → **Save**.
 
-3. **Optional variables** (*Variables* tab, same page). Set these only if the defaults don't fit:
+### 2. GoDaddy DNS
 
-   | Variable           | Default        | When to change                                                  |
-   |--------------------|----------------|-----------------------------------------------------------------|
-   | `FTP_SERVER_DIR`   | `public_html/` | The FTP account opens straight into the web folder: use `./`    |
-   | `FTP_PROTOCOL`     | `ftps`         | Use `ftp` only if FTPS fails                                    |
-   | `FTP_PORT`         | `21`           | Rarely                                                          |
-   | `FTP_TLS_SECURITY` | `loose`        | Use `strict` if `FTP_SERVER` is the server's own hostname       |
+In GoDaddy, open *Domains → consulyticsai.com → DNS*. If GoDaddy says the domain is connected to
+the Websites + Marketing site, disconnect it there first.
 
-4. **Back up the current site.** Open *Actions → Back up live site → Run workflow*.
-   When it finishes, download the `site-backup-N` artifact from the run page and keep it.
+Change **only** these records. Leave MX, TXT, SRV and the email-related CNAME records
+(`autodiscover`, `email` and so on) alone, or email stops working.
+
+| Type  | Name  | Value                 | Action                                           |
+|-------|-------|-----------------------|--------------------------------------------------|
+| A     | `@`   | `185.199.108.153`     | Edit the existing `@` A record to this value     |
+| A     | `@`   | `185.199.109.153`     | Add                                              |
+| A     | `@`   | `185.199.110.153`     | Add                                              |
+| A     | `@`   | `185.199.111.153`     | Add                                              |
+| CNAME | `www` | `mtbashir.github.io`  | Edit the existing `www` record (or add it)       |
+
+Remove any other A, AAAA or forwarding entry for `@`.
+
+### 3. HTTPS
+
+DNS changes take from a few minutes to a few hours. When *Settings → Pages* shows the DNS check
+as successful, tick **Enforce HTTPS**. `consulyticsai.com` then redirects to `www.consulyticsai.com`
+automatically.
+
+### 4. Optional: protect the domain
+
+Under your GitHub profile, open *Settings → Pages → Add a domain*, enter `consulyticsai.com`, and add
+the TXT record it shows in GoDaddy DNS. This stops anyone else's GitHub Pages site claiming
+your domain.
 
 ## Updating the site
 
-Change files under `site/` and push to `main`. The deploy shows under the *Actions* tab and
-takes about a minute. To run it again without a change, use *Actions → Deploy to GoDaddy →
-Run workflow*.
+Change files under `site/` and push to `main`. Progress shows under the *Actions* tab.
 
 ## Rolling back
 
-Revert the commit and push, or upload the files from a backup artifact through
-cPanel's *File Manager*.
+Revert the commit and push, or open *Actions → Deploy to GitHub Pages*, pick an older run and
+choose *Re-run all jobs*.
