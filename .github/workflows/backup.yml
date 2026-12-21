@@ -1,0 +1,50 @@
+name: Back up live site
+
+# Downloads everything in the website folder on GoDaddy and keeps it as a
+# downloadable artifact (Actions tab -> this run -> Artifacts) for 90 days.
+# Run it by hand before the first deploy of a new template.
+on:
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_PORT: ${{ vars.FTP_PORT || 21 }}
+      FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || 'public_html/' }}
+      FTP_TLS_SECURITY: ${{ vars.FTP_TLS_SECURITY || 'loose' }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Set the FTP_SERVER, FTP_USERNAME and FTP_PASSWORD secrets first. See README.md."
+            exit 1
+          fi
+
+      - name: Install lftp
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+
+      - name: Download site
+        run: |
+          verify=true
+          [ "$FTP_TLS_SECURITY" = "loose" ] && verify=false
+          mkdir -p backup
+          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" <<LFTP
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate $verify
+          set net:max-retries 3
+          mirror --parallel=4 --verbose "$FTP_SERVER_DIR" backup/
+          bye
+          LFTP
+          echo "Files backed up: $(find backup -type f | wc -l)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-backup-${{ github.run_number }}
+          path: backup/
+          include-hidden-files: true
+          retention-days: 90
